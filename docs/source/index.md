@@ -3,6 +3,24 @@
 A Global Warming Potential model with improved support for short-lived climate
 pollutants (SLCPs).
 
+::::{grid} 2
+:gutter: 3
+
+:::{grid-item-card} Usage
+:link: usage
+:link-type: doc
+
+Plots and values for the RCP scenarios
+:::
+
+:::{grid-item-card} API
+:link: api
+:link-type: doc
+
+All public functions
+:::
+::::
+
 ## Why an improved version
 
 The Global Warming Potential (GWP) is a commonly used, simple model to
@@ -15,11 +33,7 @@ accounts much better for impacts of SLCPs.
 
 This project:
 
-* is based on the findings in this paper:
-  Cain, M., Lynch, J., Allen, M.R., Fuglestvedt, J.S., Frame, D.J. & Macey, A.H.
-  (2019). Improved calculation of warming-equivalent emissions for short-lived
-  climate pollutants. npj Climate and Atmospheric Science. 2(29).
-  Retrieved from <https://www.nature.com/articles/s41612-019-0086-4>
+* is based on the findings of {cite:t}`cain_2019`
 * is inspired by:
   <https://gitlab.ouce.ox.ac.uk/OMP_climate_pollutants/co2-warming-equivalence/>
 * and uses the simple emissions-based impulse response and carbon cycle model
@@ -56,20 +70,30 @@ with:
 
 ## Install
 
-With pip:
+::::{tab-set}
 
+:::{tab-item} pip
 ```shell
 pip install igwp
 ```
+:::
 
-With Pixi:
-
+:::{tab-item} Pixi
 ```shell
 pixi workspace channel add https://conda.anaconda.org/hydrocomputing
 pixi add igwp
 ```
+:::
+::::
+
+## References
+
+```{bibliography}
+```
 
 ```{toctree}
+:hidden:
+
 usage
 api
 ```

@@ -83,13 +83,27 @@ description = "Run the occasional checks that Ruff lacks"
 
 # Documentation
 [tool.pixi.feature.docs.dependencies]
+furo = "*"
+# Without this, importing fair shows a warning in the notebook
+ipywidgets = "*"
 myst-nb = ">=1.4,<2"
 sphinx = "*"
+sphinx-autodoc-typehints = ">=3.17,<4"
+sphinx-copybutton = "*"
+sphinx-design = "*"
+sphinxcontrib-bibtex = "*"
 
 [tool.pixi.feature.docs.tasks.docs-build]
 cmd = "sphinx-build -W --keep-going -b html source _build/html"
 cwd = "docs"
 description = "Build documentation"
+
+[tool.pixi.feature.lab.dependencies]
+jupyterlab = ">=4.7,<5"
+
+[tool.pixi.feature.lab.tasks.lab]
+cmd = "jupyter lab docs/source"
+description = "Edit the notebooks of the documentation"
 
 # Build and release
 [tool.pixi.feature.build.dependencies]
@@ -137,6 +151,7 @@ test-py315 = { features = ["test", "py315"], no-default-feature = true }
 lint = { features = ["lint"], no-default-feature = true }
 pylint = { features = ["pylint"], solve-group = "default" }
 docs = { features = ["docs"], solve-group = "default" }
+lab = { features = ["lab"], solve-group = "default" }
 build = { features = ["build"], solve-group = "default" }
 
 [tool.pytest.ini_options]
