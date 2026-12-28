@@ -1,0 +1,66 @@
+# igwp - Improved Global Warming Potential (IGWP)
+
+A Global Warming Potential model with improved support for short-lived climate
+pollutants (SLCPs).
+
+## Why an improved version
+
+The Global Warming Potential (GWP) is a commonly used, simple model to
+"normalize" the warming impact of different climate pollutants to $CO_2$
+equivalents. This approach works well for long-lived climate pollutants (LLCPs)
+but fails for short-lived climate pollutants (SLCPs). The improved version IGWP
+accounts much better for impacts of SLCPs.
+
+## Scientific background
+
+This project:
+
+* is based on the findings in this paper:
+  Cain, M., Lynch, J., Allen, M.R., Fuglestvedt, J.S., Frame, D.J. & Macey, A.H.
+  (2019). Improved calculation of warming-equivalent emissions for short-lived
+  climate pollutants. npj Climate and Atmospheric Science. 2(29).
+  Retrieved from <https://www.nature.com/articles/s41612-019-0086-4>
+* is inspired by:
+  <https://gitlab.ouce.ox.ac.uk/OMP_climate_pollutants/co2-warming-equivalence/>
+* and uses the simple emissions-based impulse response and carbon cycle model
+  FaIR: <https://github.com/OMS-NetZero/FAIR>
+
+Since version 0.1.0, temperatures are calculated with FaIR 2. They differ from
+igwp 0.0.1 by less than 0.0001 K. GWP, GWP*, and IGWP are unchanged.
+
+### The maths
+
+$$IGWP = GWP_H * (r * \frac{\Delta E_{SLCP}}{\Delta t} * H + s * E_{SLCP})$$
+
+with:
+
+* $IGWP$ - Improved Global Warming Potential
+* $GWP_H$ - Global Warming Potential for period $H$ (e.g. $GWP_{100}$ for 100
+  years)
+* $H$ - time horizon (commonly 100 years)
+* $r$ - flow term fraction, found to be 0.75 with linear regression
+* $s$ - stock term fraction, found to be 0.25 with linear regression, condition:
+  $r + s = 1$
+* $\Delta E_{SLCP}$ - rate of change of short-lived climate pollutant
+* $\Delta t$ - time difference for $\Delta E_{SLCP}$, typical value: 20 years
+* $E_{SLCP}$ - emission of short-lived climate pollutant for investigated year
+
+## Install
+
+With pip:
+
+```shell
+pip install igwp
+```
+
+With Pixi:
+
+```shell
+pixi workspace channel add https://conda.anaconda.org/hydrocomputing
+pixi add igwp
+```
+
+```{toctree}
+usage
+api
+```

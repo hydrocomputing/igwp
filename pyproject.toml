@@ -1,0 +1,137 @@
+[project]
+name = "igwp"
+version = "0.1.0"
+description = "Improved Global Warming Potential"
+readme = "README.md"
+authors = [
+    { name = "Mike Müller", email = "mmueller@python-academy.de" }
+]
+license = "MIT AND Apache-2.0"
+license-files = ["LICENSE", "src/igwp/data/LICENSE-fair.txt", "src/igwp/data/NOTICE.txt"]
+requires-python = ">=3.13"
+dependencies = ["fair>=2.2,<3", "matplotlib", "numpy", "pandas"]
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
+
+[tool.pixi.workspace]
+channels = ["conda-forge"]
+platforms = ["osx-arm64", "linux-64", "win-64"]
+preview = ["pixi-build"]
+
+# Keep in line with `.python-version`.
+[tool.pixi.dependencies]
+python = "3.14.*"
+
+[tool.pixi.pypi-dependencies]
+igwp = { path = ".", editable = true }
+
+[tool.pixi.tasks.setup]
+cmd = "git config core.hooksPath .githooks"
+description = "Activate the pre-commit hook"
+
+# Build conda package with Pixi
+[tool.pixi.package.build]
+backend = { name = "pixi-build-python", version = "0.*" }
+
+# Without this, `project.dependencies` are missing from the conda package.
+[tool.pixi.package.build.config]
+ignore-pypi-mapping = false
+
+# Tests
+[tool.pixi.feature.test.dependencies]
+pytest = ">=9.2,<10"
+pytest-cov = ">=7.1,<8"
+
+[tool.pixi.feature.test.tasks.test]
+cmd = "pytest --cov --cov-report=term-missing"
+description = "Run the tests with branch coverage"
+
+# Linting
+[tool.pixi.feature.lint.dependencies]
+ruff = ">=0.17.8,<0.18"
+
+[tool.pixi.feature.lint.tasks.lint]
+cmd = "ruff check && ruff format --check"
+description = "Check code and formatting with Ruff"
+
+[tool.pixi.feature.lint.tasks.format]
+cmd = "ruff check --fix --exit-zero && ruff format"
+description = "Fix and format the code with Ruff"
+
+[tool.pixi.feature.pylint.dependencies]
+pylint = ">=4.2,<5"
+
+[tool.pixi.feature.pylint.tasks.pylint]
+cmd = "pylint src"
+description = "Run the occasional checks that Ruff lacks"
+
+# Documentation
+[tool.pixi.feature.docs.dependencies]
+myst-nb = ">=1.4,<2"
+sphinx = "*"
+
+[tool.pixi.feature.docs.tasks.docs-build]
+cmd = "sphinx-build -W --keep-going -b html source _build/html"
+cwd = "docs"
+description = "Build documentation"
+
+# Build and release
+[tool.pixi.feature.build.dependencies]
+uv = ">=0.14.0,<0.15"
+
+[tool.pixi.feature.build.tasks.build-wheel]
+cmd = "uv build --wheel --clear"
+description = "Build a Python wheel"
+
+[tool.pixi.feature.build.tasks.build-conda]
+cmd = "pixi publish --target-dir conda-dist --force"
+description = "Build a conda package"
+
+[tool.pixi.feature.build.tasks.release-check]
+cmd = "python scripts/release.py check"
+description = "Check that a release may start"
+
+[tool.pixi.feature.build.tasks.release]
+cmd = "python scripts/release.py release"
+description = "Check, build, tag and upload a release"
+
+[tool.pixi.feature.build.tasks.tag-check]
+cmd = "python scripts/release.py tag-check"
+description = "Check that the working tree is the tagged source"
+
+[tool.pixi.feature.build.tasks.upload-pypi]
+cmd = "uv publish --check-url https://pypi.org/simple/"
+description = "Upload the tagged version to PyPI"
+depends-on = ["tag-check", "build-wheel"]
+
+[tool.pixi.feature.build.tasks.upload-conda]
+cmd = "pixi publish --target-channel https://anaconda.org/hydrocomputing"
+description = "Upload the tagged version to the conda channel"
+depends-on = ["tag-check"]
+
+[tool.pixi.environments]
+default = { solve-group = "default" }
+test = { features = ["test"], solve-group = "default" }
+lint = { features = ["lint"], no-default-feature = true }
+pylint = { features = ["pylint"], solve-group = "default" }
+docs = { features = ["docs"], solve-group = "default" }
+build = { features = ["build"], solve-group = "default" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+branch = true
+source_pkgs = ["igwp"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "PTH", "ANN", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests*/**" = ["ANN"]
+
+[tool.pylint."messages control"]
+disable = ["all"]
+enable = ["duplicate-code", "cyclic-import", "no-member", "arguments-differ"]
