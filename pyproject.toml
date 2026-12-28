@@ -1,6 +1,6 @@
 [project]
 name = "igwp"
-version = "0.1.0"
+version = "0.2.0"
 description = "Improved Global Warming Potential"
 readme = "README.md"
 authors = [
