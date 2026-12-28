@@ -116,7 +116,8 @@ def make_gwps(
     """Compute GWP_100 and GWP*_100.
 
     :param file_name: path to a file that :func:`read_data` can read
-    :param start_year: first year; GWP starts `delt` years earlier
+    :param start_year: first year; GWP starts `delt` years earlier. If that is
+                       before 1765, GWP starts in 1765 and GWP* `delt` years later.
     :param end_year: last year; GWP* continues for `delt` years more
     :param base_year: first year in the file
     :param delt: time difference for the change of the emissions in years, at
@@ -152,7 +153,8 @@ def make_gwps_improved(
     :param additional_emssions: emissions in Gt/yr added to those in the file,
                                 either one value for all years or a Series with
                                 years as index
-    :param start_year: first year; GWP starts `delt` years earlier
+    :param start_year: first year; GWP starts `delt` years earlier. If that is
+                       before 1765, GWP starts in 1765 and GWP* `delt` years later.
     :param end_year: last year; GWP* continues for `delt` years more
     :param base_year: first year in the file
     :param delt: time difference for the change of the emissions in years, at

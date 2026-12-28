@@ -45,7 +45,7 @@ def test_year_range_equals_igwp_0_0_1():
     assert result.isna().sum().tolist() == [20, 20, 40]
 
 
-@pytest.mark.parametrize("delt", [10, 30])
+@pytest.mark.parametrize("delt", [1, 10, 30])
 def test_delt_sets_the_period_of_the_emission_change(delt: int):
     path = get_emission_data_paths()["RCP 6"]
     result = make_gwps_improved(path, start_year=1900, end_year=2100, delt=delt)
