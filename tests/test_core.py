@@ -5,10 +5,12 @@ import pandas as pd
 import pytest
 
 from igwp.core import (
+    calc_gwpstar_emissions,
     calc_temp_increase,
     get_emission_data_paths,
     make_gwps,
     make_gwps_improved,
+    read_data,
 )
 
 DATA = Path(__file__).parent / "data"
@@ -43,15 +45,39 @@ def test_year_range_equals_igwp_0_0_1():
     assert result.isna().sum().tolist() == [20, 20, 40]
 
 
-def test_delt_only_moves_the_start_as_in_igwp_0_0_1():
+@pytest.mark.parametrize("delt", [10, 30])
+def test_delt_sets_the_period_of_the_emission_change(delt: int):
     path = get_emission_data_paths()["RCP 6"]
-    expected = make_gwps_improved(path, start_year=1900)
-    result = make_gwps_improved(path, start_year=1900, delt=10)
-    starts = [
-        df.apply(pd.Series.first_valid_index).tolist() for df in (expected, result)
-    ]
-    assert starts == [[1880, 1900, 1900], [1890, 1910, 1910]]
-    pd.testing.assert_frame_equal(result.loc[1910:], expected.loc[1910:])
+    result = make_gwps_improved(path, start_year=1900, end_year=2100, delt=delt)
+    starts = result.apply(pd.Series.first_valid_index).tolist()
+    ends = result.apply(pd.Series.last_valid_index).tolist()
+    assert starts == [1900 - delt, 1900, 1900]
+    assert ends == [2100, 2100 + delt, 2100]
+    emissions = read_data(path)
+    for year in (1900, 2000, 2100):
+        change = (emissions[year] - emissions[year - delt]) / delt
+        gwp, gwp_star = 28 * emissions[year], 28 * change * 100
+        expected = [gwp, gwp_star, 0.75 * gwp_star + 0.25 * gwp]
+        assert result.loc[year].tolist() == pytest.approx(expected)
+    two_models = make_gwps(path, start_year=1900, end_year=2100, delt=delt)
+    pd.testing.assert_frame_equal(two_models, result.iloc[:, :2])
+
+
+def test_long_delt_starts_with_the_data():
+    path = get_emission_data_paths()["RCP 6"]
+    result = make_gwps_improved(path, start_year=1800, delt=50)
+    starts = result.apply(pd.Series.first_valid_index).tolist()
+    assert starts == [1765, 1815, 1815]
+
+
+@pytest.mark.parametrize("delt", [0, -5])
+def test_delt_below_one_year_is_an_error(delt: int):
+    path = get_emission_data_paths()["RCP 6"]
+    with pytest.raises(ValueError, match="delt"):
+        calc_gwpstar_emissions(read_data(path), delt=delt)
+    for make_df in (make_gwps, make_gwps_improved):
+        with pytest.raises(ValueError, match="delt"):
+            make_df(path, delt=delt)
 
 
 def test_additional_emissions_reproduce_readme():

@@ -30,6 +30,9 @@ This project:
 Since version 0.1.0, temperatures are calculated with FaIR 2. They differ from
 igwp 0.0.1 by less than 0.0001 K. GWP, GWP*, and IGWP are unchanged.
 
+Since version 0.2.0, the parameter `delt` sets $\Delta t$ for GWP* and IGWP.
+Earlier versions always used 20 years, which is still the default.
+
 ### The maths
 
 $$IGWP = GWP_H * (r * \frac{\Delta E_{SLCP}}{\Delta t} * H + s * E_{SLCP})$$

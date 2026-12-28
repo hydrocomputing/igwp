@@ -69,9 +69,12 @@ def calc_gwpstar_emissions(
     :param emissons: emission values with years as index
     :param gwp_h: GWP for `h` years
     :param h: time horizon in years
-    :param delt: time difference for the change of the emissions in years
+    :param delt: time difference for the change of the emissions in years, at
+                 least 1
     :return: GWP*
     """
+    if delt < 1:
+        raise ValueError(f"delt must be at least 1 year, got {delt}")
     emissons_0 = emissons.iloc[:-delt]
     emissons_1 = emissons.iloc[delt:]
     emissons_0.index = emissons_1.index  # assume pandas Series
@@ -114,11 +117,10 @@ def make_gwps(
 
     :param file_name: path to a file that :func:`read_data` can read
     :param start_year: first year; GWP starts `delt` years earlier
-    :param end_year: last year; GWP* continues for 20 years more
+    :param end_year: last year; GWP* continues for `delt` years more
     :param base_year: first year in the file
-    :param delt: years GWP starts before `start_year`. GWP* always starts 20 years
-                 after GWP and uses the change of the emissions over 20 years,
-                 regardless of `delt`.
+    :param delt: time difference for the change of the emissions in years, at
+                 least 1
     :return: one column per model and one row per year
     """
     emissons = read_data(file_name)
@@ -126,7 +128,7 @@ def make_gwps(
     start_index = start_year - base_year
     end_index = end_year - base_year + 1
     e_co2_eq = (emissons * GWP100_CH4)[start_index:end_index]
-    e_co2_eq_star = calc_gwpstar_emissions(emissons)[start_index:end_index]
+    e_co2_eq_star = calc_gwpstar_emissions(emissons, delt=delt)[start_index:end_index]
     e_co2_eq.name = "$CH_4$ GWP"
     e_co2_eq_star.name = "$CH_4$ GWP*"
     df = pd.DataFrame([e_co2_eq, e_co2_eq_star]).T
@@ -151,11 +153,10 @@ def make_gwps_improved(
                                 either one value for all years or a Series with
                                 years as index
     :param start_year: first year; GWP starts `delt` years earlier
-    :param end_year: last year; GWP* continues for 20 years more
+    :param end_year: last year; GWP* continues for `delt` years more
     :param base_year: first year in the file
-    :param delt: years GWP starts before `start_year`. GWP* always starts 20 years
-                 after GWP and uses the change of the emissions over 20 years,
-                 regardless of `delt`.
+    :param delt: time difference for the change of the emissions in years, at
+                 least 1
     :param r: flow term fraction
     :param s: stock term fraction
     :return: one column per model and one row per year
@@ -168,7 +169,7 @@ def make_gwps_improved(
     start_index = start_year - base_year
     end_index = end_year - base_year + 1
     e_co2_eq = (emissons * GWP100_CH4)[start_index:end_index]
-    e_co2_eq_star = calc_gwpstar_emissions(emissons)[start_index:end_index]
+    e_co2_eq_star = calc_gwpstar_emissions(emissons, delt=delt)[start_index:end_index]
     # here's the meat
     e_co2_eq_star_mod = r * e_co2_eq_star + s * e_co2_eq
     e_co2_eq.name = "$CH_4$ GWP"
