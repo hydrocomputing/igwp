@@ -1,7 +1,7 @@
 # Migrate igwp to the reference project
 
-Status: draft, waiting for Mike's approval.
-Items marked *(call)* were not discussed; they are proposals to check.
+Status: approved by Mike on 2026-12-28.
+Items marked *(call)* were proposals that he accepted with this document.
 
 ## Intent
 
