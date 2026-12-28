@@ -212,12 +212,16 @@ def test_additional_emissions_reproduce_readme():
         [14.677956, 27.129929, 24.016936],
         [9.193784, -0.767278, 1.722987],
     ]
-    assert result.loc[2005:2008].to_numpy() == pytest.approx(np.array(expected), abs=1e-6)
+    assert result.loc[2005:2008].to_numpy() == pytest.approx(
+        np.array(expected), abs=1e-6
+    )
     assert additional.to_dict() == {2005: 0.1, 2006: 0.5, 2007: 0.2}
 
 
 def test_data_path_may_be_a_string():
-    assert get_emission_data_paths("some/dir")["RCP 6"] == Path("some/dir/RCP6_EMISSIONS.csv")
+    assert get_emission_data_paths("some/dir")["RCP 6"] == Path(
+        "some/dir/RCP6_EMISSIONS.csv"
+    )
 ```
 
 - [ ] **Step 2: Run them to see them fail**
@@ -296,11 +300,18 @@ def test_plot_one_draws_emissions_and_temperature():
     pd.testing.assert_series_equal(temperatures, before)
 
 
-@pytest.mark.parametrize(("make_df", "lines"), [(make_gwps, 2), (make_gwps_improved, 3)])
+@pytest.mark.parametrize(
+    ("make_df", "lines"), [(make_gwps, 2), (make_gwps_improved, 3)]
+)
 def test_plot_all_draws_every_scenario(make_df: Callable, lines: int):
     plot_all(get_emission_data_paths(), make_df=make_df)
     axes = plt.gcf().axes
-    assert [ax.get_title() for ax in axes[:4]] == ["RCP 2.6", "RCP 4.5", "RCP 6", "RCP 8.5"]
+    assert [ax.get_title() for ax in axes[:4]] == [
+        "RCP 2.6",
+        "RCP 4.5",
+        "RCP 6",
+        "RCP 8.5",
+    ]
     assert [len(ax.lines) for ax in axes] == [lines] * 4 + [1] * 4
 ```
 
