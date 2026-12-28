@@ -13,8 +13,9 @@ def test_equilibrium_climate_sensitivity_of_ar6():
 
 
 def test_transient_climate_response_of_ar6():
-    # CO2 that increases by 1 % per year doubles in 70 years.
-    temperature = calc_temperature(FORCING_2CO2 * np.arange(1, 71) / 70)
+    # CO2 that increases by 1 % per year doubles in 70 years. Use the mean of each
+    # year, because the forcing is constant within a year.
+    temperature = calc_temperature(FORCING_2CO2 * (np.arange(70) + 0.5) / 70)
     assert temperature[-1] == pytest.approx(1.8, abs=0.05)
 
 
