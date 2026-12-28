@@ -6,11 +6,26 @@ project = "igwp"
 author = "Mike Müller"
 release = version = get_version("igwp")
 
-# Shown below the project name on every page
-html_theme_options = {"description": f"Version {release}"}
+extensions = [
+    "myst_nb",
+    "sphinx.ext.autodoc",
+    "sphinx_autodoc_typehints",
+    "sphinx_copybutton",
+    "sphinx_design",
+    "sphinxcontrib.bibtex",
+]
+myst_enable_extensions = ["colon_fence", "dollarmath"]
+bibtex_bibfiles = ["references.bib"]
 
-extensions = ["myst_nb", "sphinx.ext.autodoc"]
-myst_enable_extensions = ["dollarmath"]
+# Copy only the code from examples with prompts
+copybutton_exclude = ".linenos, .gp, .go"
+
+html_theme = "furo"
+# Shown on every page
+html_title = f"{project} {release}"
 
 nb_execution_mode = "auto"
 nb_execution_raise_on_error = True
+# Also render formulas in HTML output, such as column names of pandas tables
+myst_mathjax_classes = "tex2jax_process|mathjax_process|math|output_area|text_html"
+mathjax4_config = {"tex": {"inlineMath": [["$", "$"], ["\\(", "\\)"]]}}
