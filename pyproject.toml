@@ -49,11 +49,17 @@ cmd = "pytest --cov --cov-report=term-missing"
 description = "Run the tests with branch coverage"
 default-environment = "test"
 
-# Oldest supported Python, keep in line with `requires-python`
+# Other supported Python versions, keep in line with `requires-python`
 [tool.pixi.feature.py313.dependencies]
 python = "3.13.*"
 
 [tool.pixi.feature.py313.pypi-dependencies]
+igwp = { path = ".", editable = true }
+
+[tool.pixi.feature.py315.dependencies]
+python = "3.15.*"
+
+[tool.pixi.feature.py315.pypi-dependencies]
 igwp = { path = ".", editable = true }
 
 # Linting
@@ -127,6 +133,7 @@ depends-on = ["tag-check"]
 default = { solve-group = "default" }
 test = { features = ["test"], solve-group = "default" }
 test-py313 = { features = ["test", "py313"], no-default-feature = true }
+test-py315 = { features = ["test", "py315"], no-default-feature = true }
 lint = { features = ["lint"], no-default-feature = true }
 pylint = { features = ["pylint"], solve-group = "default" }
 docs = { features = ["docs"], solve-group = "default" }

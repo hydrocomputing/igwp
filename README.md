@@ -109,8 +109,10 @@ to activate the pre-commit hook.
 | `pixi run release-check` | Check that a release may start |
 | `pixi run release` | Check, build, tag and upload a release |
 
-GitHub Actions runs the tests on Linux, Windows, and macOS for every pull request
-and every push to `main`, on the current and on the oldest supported Python.
+GitHub Actions runs the tests for every pull request and every push to `main`, on
+all supported Python versions. Linux and Windows belong to the workflow `CI`. macOS
+has its own workflow, because GitHub does not always have a machine for it. Locally,
+`pixi run -e test-py315 test` runs the tests on Python 3.15.
 
 ## Releasing
 

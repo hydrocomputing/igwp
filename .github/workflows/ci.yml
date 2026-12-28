@@ -1,4 +1,5 @@
 # Calls the same Pixi tasks as local development. Releases stay local.
+# macOS has its own workflow.
 name: CI
 
 on:
@@ -30,8 +31,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-        environment: [test, test-py313]
+        os: [ubuntu-latest, windows-latest]
+        environment: [test, test-py313, test-py315]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -46,7 +47,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
