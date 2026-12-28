@@ -115,6 +115,16 @@ def test_conda(name: str, version: str, channels: list[str | dict]) -> None:
         )
 
 
+def test_packages(config: dict) -> None:
+    """Build and test the wheel and, if there is one, the conda package."""
+    name, version = config["project"]["name"], config["project"]["version"]
+    pixi = config["tool"]["pixi"]
+    run_task("build", "build-wheel")
+    test_wheel(name, version)
+    if "package" in pixi:
+        test_conda(name, version, pixi["workspace"]["channels"])
+
+
 def has_docs(config: dict) -> bool:
     """Tell whether the project has documentation."""
     return "docs" in config["tool"]["pixi"]["environments"]
@@ -122,19 +132,15 @@ def has_docs(config: dict) -> bool:
 
 def release(config: dict) -> None:
     """Check, build, test, tag and upload a release."""
-    name, version = config["project"]["name"], config["project"]["version"]
-    pixi = config["tool"]["pixi"]
-    tag, conda = f"v{version}", "package" in pixi
+    version = config["project"]["version"]
+    tag = f"v{version}"
     check_release(tag, has_docs(config))
-    run_task("build", "build-wheel")
-    test_wheel(name, version)
-    if conda:
-        test_conda(name, version, pixi["workspace"]["channels"])
+    test_packages(config)
     # Building must not have changed the source that gets tagged.
     check_clean()
     git("tag", "--annotate", tag, "--message", f"Release {version}")
     run_task("build", "upload-pypi")
-    if conda:
+    if "package" in config["tool"]["pixi"]:
         run_task("build", "upload-conda")
     print(f"\nReleased {tag}. Publish the tag with: git push origin {tag}")
 
@@ -142,13 +148,16 @@ def release(config: dict) -> None:
 def main() -> None:
     """Run the command given on the command line."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["check", "release", "tag-check"])
+    commands = ["check", "package-test", "release", "tag-check"]
+    parser.add_argument("command", choices=commands)
     command = parser.parse_args().command
     config = read_config()
     tag = f"v{config['project']['version']}"
     try:
         if command == "check":
             check_release(tag, has_docs(config))
+        elif command == "package-test":
+            test_packages(config)
         elif command == "tag-check":
             check_tagged(tag)
         else:

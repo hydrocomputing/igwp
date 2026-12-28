@@ -105,8 +105,12 @@ to activate the pre-commit hook.
 | `pixi run format` | Fix and format the code |
 | `pixi run pylint` | Occasional checks that Ruff lacks |
 | `pixi run docs-build` | Build the documentation |
+| `pixi run package-test` | Build, install and import the packages |
 | `pixi run release-check` | Check that a release may start |
 | `pixi run release` | Check, build, tag and upload a release |
+
+GitHub Actions runs the tests on Linux, Windows, and macOS for every pull request
+and every push to `main`, on the current and on the oldest supported Python.
 
 ## Releasing
 
