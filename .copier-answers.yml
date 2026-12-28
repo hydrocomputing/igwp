@@ -1,0 +1,15 @@
+# Written by Copier for `copier update`. Do not edit.
+_commit: v0.2.1
+_src_path: https://github.com/hydrocomputing/reference-project-hydrocomputing.git
+author_email: mmueller@python-academy.de
+author_name: Mike Müller
+cli: false
+conda: true
+conda_channel: https://anaconda.org/hydrocomputing
+description: Improved Global Warming Potential
+docs: true
+license: MIT
+notebooks: true
+project_name: igwp
+pypi_target: pypi
+version: 0.1.0
