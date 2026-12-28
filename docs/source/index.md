@@ -25,8 +25,13 @@ This project:
 * and uses the simple emissions-based impulse response and carbon cycle model
   FaIR: <https://github.com/OMS-NetZero/FAIR>
 
-Since version 0.1.0, temperatures are calculated with FaIR 2. They differ from
-igwp 0.0.1 by less than 0.0001 K. GWP, GWP*, and IGWP are unchanged.
+Since version 0.3.0, temperatures are calculated with the best-estimate climate
+parameters of the IPCC's AR6 (Working Group I,
+[Section 7.SM.5.2](https://www.ipcc.ch/report/ar6/wg1/downloads/report/IPCC_AR6_WGI_Chapter07_SM.pdf)).
+The largest warming by methane from 1900 to 2100, relative to 1900, is up to
+0.03 K higher than in earlier versions. For the earlier temperatures, install
+version 0.2.0. GWP, GWP*, and IGWP are unchanged. They still use a $GWP_{100}$ of
+28 for methane, which is from AR5.
 
 Since version 0.2.0, the parameter `delt` of `make_gwps()` and
 `make_gwps_improved()` sets $\Delta t$ for GWP* and IGWP. Before, these functions

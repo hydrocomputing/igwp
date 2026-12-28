@@ -44,11 +44,12 @@ def get_emission_data_paths(data_path: str | Path | None = None) -> dict[str, Pa
 def calc_temp_increase() -> pd.DataFrame:
     """Calculate the temperature increase caused by methane only.
 
-    This uses the energy balance model of FaIR 2 with the climate parameters of
-    FaIR 1.6.4: https://github.com/OMS-NetZero/FAIR
+    This uses the energy balance model of FaIR 2
+    (https://github.com/OMS-NetZero/FAIR) with the best-estimate climate
+    parameters of the IPCC's AR6, Working Group I, Section 7.SM.5.2.
 
-    The results differ from those of igwp 0.0.1, which used FaIR 1, by less than
-    0.0001 K.
+    Only these parameters are from AR6. The methane forcing is from the RCP data
+    of FaIR 1.6.4, multiplied by 1.65 as in all versions of igwp.
 
     :return: temperature increases in K with the columns RCP 2.6, RCP 4.5,
              RCP 6, and RCP 8.5 and one row per year from 1765 to 2500
