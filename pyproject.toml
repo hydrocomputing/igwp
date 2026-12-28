@@ -6,7 +6,7 @@ readme = "README.md"
 authors = [
     { name = "Mike Müller", email = "mmueller@python-academy.de" }
 ]
-license = "MIT"
+license = "MIT AND Apache-2.0"
 license-files = ["LICENSE", "src/igwp/data/LICENSE-fair.txt", "src/igwp/data/NOTICE.txt"]
 requires-python = ">=3.13"
 dependencies = ["fair>=2.2,<3", "matplotlib", "numpy", "pandas"]

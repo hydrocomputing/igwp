@@ -1,9 +1,14 @@
-CH4_FORCING.csv contains the methane radiative forcing (CH4_RF, in W/m2) of the
-scenarios RCP3PD (RCP 2.6), RCP4.5, RCP6, and RCP8.5. It was extracted from the
-*_MIDYEAR_RADFORCING.csv files of FaIR 1.6.4
+The CSV files in this directory are from FaIR 1.6.4
 (https://github.com/OMS-NetZero/FAIR), which is licensed under the Apache
-License 2.0; see LICENSE-fair.txt. Only this one column was taken over; its
-values are unchanged.
+License 2.0; see LICENSE-fair.txt. They cover the scenarios RCP3PD (RCP 2.6),
+RCP4.5, RCP6, and RCP8.5.
+
+RCP3PD_EMISSIONS.csv, RCP45_EMISSIONS.csv, RCP6_EMISSIONS.csv, and
+RCP85_EMISSIONS.csv are unchanged copies.
+
+CH4_FORCING.csv contains the methane radiative forcing (CH4_RF, in W/m2). It was
+extracted from the *_MIDYEAR_RADFORCING.csv files. Only this one column was
+taken over; its values are unchanged.
 
 Original data: M. Meinshausen, S. Smith et al. (2011), "The RCP GHG
 concentrations and their extension from 1765 to 2300", Climatic Change,

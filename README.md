@@ -78,6 +78,12 @@ plot_all(rcp_scenarios, make_df=make_gwps_improved)
 The [documentation](https://igwp.readthedocs.io) shows the result and more
 examples.
 
+## License
+
+The code is under the [MIT license](LICENSE). The data files are from FaIR and
+under the [Apache License 2.0](src/igwp/data/LICENSE-fair.txt), see the
+[notice](src/igwp/data/NOTICE.txt).
+
 ## Development
 
 This project uses [Pixi](https://pixi.sh). Run `pixi run setup` once per clone
