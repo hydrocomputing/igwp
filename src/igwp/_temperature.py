@@ -11,6 +11,10 @@ RESPONSE_TIMES = (239.0, 4.1)  # slow and fast response [years]
 FORCING_2CO2 = 3.71  # forcing for doubled CO2 [W/m2]
 DOUBLING_TIME = 69.661  # doubling of CO2 at 1 % increase per year [years]
 
+# FaIR 2 smooths the forcing over 1 / gamma years, also without its stochastic
+# option. FaIR 1 does not, so make this negligible.
+GAMMA = 1000
+
 
 def calc_layers(
     tcr: float,
@@ -54,13 +58,17 @@ def calc_temperature(forcing: np.ndarray) -> np.ndarray:
     capacities, transfers = calc_layers(
         TCR, ECS, RESPONSE_TIMES, FORCING_2CO2, DOUBLING_TIME
     )
+    # FaIR 2 returns the temperature at the start of a year, FaIR 1 the one at its
+    # end. So run one more year and skip the initial state.
+    forcing = np.append(forcing, 0)
     model = EnergyBalanceModel(
         capacities,
         transfers,
         deep_ocean_efficacy=1,
         forcing_4co2=2 * FORCING_2CO2,
+        gamma_autocorrelation=GAMMA,
         n_timesteps=len(forcing),
     )
     model.add_forcing(forcing, timestep=1)
     model.run()
-    return model.temperature[:, 0]
+    return model.temperature[1:, 0]

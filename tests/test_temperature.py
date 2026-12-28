@@ -10,5 +10,11 @@ def test_layers_of_fair_1_defaults():
     assert transfers == pytest.approx([1.349, 1.014], rel=1e-3)
 
 
+def test_forcing_warms_its_own_year():
+    temperature = calc_temperature(np.array([0.0, 1.0, 0.0]))
+    assert temperature[0] == pytest.approx(0)
+    assert temperature[1] > temperature[2] > 0
+
+
 def test_no_forcing_means_no_warming():
     assert calc_temperature(np.zeros(10)) == pytest.approx(np.zeros(10))

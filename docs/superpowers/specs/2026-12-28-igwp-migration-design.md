@@ -3,6 +3,10 @@
 Status: approved by Mike on 2026-12-28.
 Items marked *(call)* were proposals that he accepted with this document.
 
+Update after the final review: the difference of 0.013 K mentioned below came
+from a one-year offset and a smoothing of the forcing, not from the physics.
+With both removed, temperatures differ from `fair` 1.6.4 by less than 0.0001 K.
+
 ## Intent
 
 igwp was a 2021 experiment with nbdev, which is discontinued. Since `fair` 2

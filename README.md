@@ -28,7 +28,7 @@ This project:
   FaIR: <https://github.com/OMS-NetZero/FAIR>
 
 Since version 0.1.0, temperatures are calculated with FaIR 2. They differ from
-igwp 0.0.1 by at most 0.013 K. GWP, GWP*, and IGWP are unchanged.
+igwp 0.0.1 by less than 0.0001 K. GWP, GWP*, and IGWP are unchanged.
 
 ### The maths
 

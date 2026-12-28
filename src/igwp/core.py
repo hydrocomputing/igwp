@@ -47,8 +47,8 @@ def calc_temp_increase() -> pd.DataFrame:
     This uses the energy balance model of FaIR 2 with the climate parameters of
     FaIR 1.6.4: https://github.com/OMS-NetZero/FAIR
 
-    The results differ from those of igwp 0.0.1, which used FaIR 1, by at most
-    0.013 K.
+    The results differ from those of igwp 0.0.1, which used FaIR 1, by less than
+    0.0001 K.
 
     :return: temperature increases in K with the columns RCP 2.6, RCP 4.5,
              RCP 6, and RCP 8.5 and one row per year from 1765 to 2500
@@ -113,10 +113,12 @@ def make_gwps(
     """Compute GWP_100 and GWP*_100.
 
     :param file_name: path to a file that :func:`read_data` can read
-    :param start_year: first year; the result starts `delt` years earlier
-    :param end_year: last year; GWP* continues for `delt` years more
+    :param start_year: first year; GWP starts `delt` years earlier
+    :param end_year: last year; GWP* continues for 20 years more
     :param base_year: first year in the file
-    :param delt: time difference for the change of the emissions in years
+    :param delt: years GWP starts before `start_year`. GWP* always starts 20 years
+                 after GWP and uses the change of the emissions over 20 years,
+                 regardless of `delt`.
     :return: one column per model and one row per year
     """
     emissons = read_data(file_name)
@@ -148,10 +150,12 @@ def make_gwps_improved(
     :param additional_emssions: emissions in Gt/yr added to those in the file,
                                 either one value for all years or a Series with
                                 years as index
-    :param start_year: first year; the result starts `delt` years earlier
-    :param end_year: last year; GWP* continues for `delt` years more
+    :param start_year: first year; GWP starts `delt` years earlier
+    :param end_year: last year; GWP* continues for 20 years more
     :param base_year: first year in the file
-    :param delt: time difference for the change of the emissions in years
+    :param delt: years GWP starts before `start_year`. GWP* always starts 20 years
+                 after GWP and uses the change of the emissions over 20 years,
+                 regardless of `delt`.
     :param r: flow term fraction
     :param s: stock term fraction
     :return: one column per model and one row per year
