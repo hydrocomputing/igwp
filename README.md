@@ -105,8 +105,14 @@ to activate the pre-commit hook.
 | `pixi run format` | Fix and format the code |
 | `pixi run pylint` | Occasional checks that Ruff lacks |
 | `pixi run docs-build` | Build the documentation |
+| `pixi run package-test` | Build, install and import the packages |
 | `pixi run release-check` | Check that a release may start |
 | `pixi run release` | Check, build, tag and upload a release |
+
+GitHub Actions runs the tests for every pull request and every push to `main`, on
+all supported Python versions. Linux and Windows belong to the workflow `CI`. macOS
+has its own workflow, because GitHub does not always have a machine for it. Locally,
+`pixi run -e test-py315 test` runs the tests on Python 3.15.
 
 ## Releasing
 
