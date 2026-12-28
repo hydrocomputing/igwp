@@ -40,6 +40,7 @@ def write_data() -> None:
     # Only the old versions have these modules, so check the versions first.
     import pandas as pd
     from fair.RCPs import rcp6, rcp26, rcp45, rcp85
+
     from igwp.core import (
         calc_temp_increase,
         get_emission_data_paths,
