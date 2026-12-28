@@ -1,13 +1,21 @@
 import numpy as np
 import pytest
 
-from igwp._temperature import calc_layers, calc_temperature
+from igwp._temperature import calc_temperature
+
+# Forcing for doubled CO2 in W/m2 that belongs to the parameters of AR6.
+FORCING_2CO2 = 3.93
 
 
-def test_layers_of_fair_1_defaults():
-    capacities, transfers = calc_layers(1.6, 2.75, (239.0, 4.1), 3.71, 69.661)
-    assert capacities == pytest.approx([9.82, 136.5], rel=1e-3)
-    assert transfers == pytest.approx([1.349, 1.014], rel=1e-3)
+def test_equilibrium_climate_sensitivity_of_ar6():
+    temperature = calc_temperature(np.full(5000, FORCING_2CO2))
+    assert temperature[-1] == pytest.approx(3.0, abs=0.05)
+
+
+def test_transient_climate_response_of_ar6():
+    # CO2 that increases by 1 % per year doubles in 70 years.
+    temperature = calc_temperature(FORCING_2CO2 * np.arange(1, 71) / 70)
+    assert temperature[-1] == pytest.approx(1.8, abs=0.05)
 
 
 def test_forcing_warms_its_own_year():

@@ -16,7 +16,7 @@ from igwp.core import (
 DATA = Path(__file__).parent / "data"
 
 
-def test_temperatures_stay_close_to_fair_1():
+def test_temperatures_equal_independent_solution():
     expected = pd.read_csv(DATA / "temperatures.csv", index_col=0)
     result = calc_temp_increase()
     pd.testing.assert_index_equal(result.index, expected.index)

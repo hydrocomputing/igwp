@@ -1,4 +1,4 @@
-"""Create the methane forcing and the reference values of the tests.
+"""Create the methane forcing and the reference emissions of the tests.
 
 This needs igwp 0.0.1 and fair 1.6.4, the last versions that work together:
 
@@ -36,7 +36,7 @@ def write_fair_license() -> None:
 
 
 def write_data() -> None:
-    """Write the forcing, the temperatures, and the emissions."""
+    """Write the forcing and the emissions."""
     # Only the old versions have these modules, so check the versions first.
     import pandas as pd
     from fair.RCPs import rcp6, rcp26, rcp45, rcp85
@@ -47,17 +47,13 @@ def write_data() -> None:
         make_gwps_improved,
     )
 
-    temperatures = calc_temp_increase()
-    temperatures.to_csv(TEST_DATA / "temperatures.csv")
-
     scenarios = {"RCP 2.6": rcp26, "RCP 4.5": rcp45, "RCP 6": rcp6, "RCP 8.5": rcp85}
     forcing = {
         name: scenario.Forcing.forcing[:, METHANE_COLUMN]
         for name, scenario in scenarios.items()
     }
-    pd.DataFrame(forcing, index=temperatures.index).to_csv(
-        PACKAGE_DATA / "CH4_FORCING.csv"
-    )
+    years = calc_temp_increase().index
+    pd.DataFrame(forcing, index=years).to_csv(PACKAGE_DATA / "CH4_FORCING.csv")
 
     gwps = {
         name: make_gwps_improved(path)
