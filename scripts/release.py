@@ -3,6 +3,7 @@
 import argparse
 import subprocess
 import sys
+import tempfile
 import tomllib
 from pathlib import Path
 
@@ -65,13 +66,27 @@ def check_tagged(tag: str) -> None:
         raise ReleaseError(f"the current commit is not {tag}. Check out the tag first.")
 
 
-def check_release(tag: str) -> None:
+def check_release(tag: str, docs: bool) -> None:
     """Run all checks that must pass before a release."""
     check_clean()
     check_untagged(tag)
     run("pixi", "lock", "--check")
     run_task("lint", "lint")
     run_task("test", "test")
+    if docs:
+        run_task("docs", "docs-build")
+
+
+def import_code(name: str, version: str) -> str:
+    """Return code that checks the version and imports all modules of a package."""
+    package = name.replace("-", "_")
+    return f"""
+import importlib, pkgutil, {package}
+assert {package}.__version__ == "{version}"
+for module in pkgutil.walk_packages({package}.__path__, "{package}."):
+    if not module.name.endswith(".__main__"):
+        importlib.import_module(module.name)
+"""
 
 
 def test_wheel(name: str, version: str) -> None:
@@ -80,20 +95,41 @@ def test_wheel(name: str, version: str) -> None:
     wheels = list((ROOT / "dist").glob(f"{package}-{version}-*.whl"))
     if len(wheels) != 1:
         raise ReleaseError(f"expected one wheel for {version}, found {len(wheels)}")
-    code = f"import {package}; assert {package}.__version__ == '{version}'"
     run(
         *("uv", "run", "--isolated", "--no-project", "--python", sys.executable),
-        *("--with", str(wheels[0]), "python", "-c", code),
+        *("--with", str(wheels[0]), "python", "-c", import_code(name, version)),
     )
 
 
-def release(name: str, version: str, tag: str, conda: bool) -> None:
-    """Check, build, tag and upload a release."""
-    check_release(tag)
+def test_conda(name: str, version: str, channels: list[str | dict]) -> None:
+    """Build the conda package, install it into a fresh environment and import it."""
+    names = [c if isinstance(c, str) else c["channel"] for c in channels]
+    with tempfile.TemporaryDirectory() as directory:
+        channel = Path(directory).resolve().as_uri()
+        run("pixi", "publish", "--target-channel", channel)
+        options = [part for c in [channel, *names] for part in ("--channel", c)]
+        run(
+            *("pixi", "exec", "--force-reinstall", *options),
+            *("--spec", f"{name}=={version}", "--spec", "python"),
+            *("python", "-c", import_code(name, version)),
+        )
+
+
+def has_docs(config: dict) -> bool:
+    """Tell whether the project has documentation."""
+    return "docs" in config["tool"]["pixi"]["environments"]
+
+
+def release(config: dict) -> None:
+    """Check, build, test, tag and upload a release."""
+    name, version = config["project"]["name"], config["project"]["version"]
+    pixi = config["tool"]["pixi"]
+    tag, conda = f"v{version}", "package" in pixi
+    check_release(tag, has_docs(config))
     run_task("build", "build-wheel")
     test_wheel(name, version)
     if conda:
-        run_task("build", "build-conda")
+        test_conda(name, version, pixi["workspace"]["channels"])
     # Building must not have changed the source that gets tagged.
     check_clean()
     git("tag", "--annotate", tag, "--message", f"Release {version}")
@@ -109,16 +145,14 @@ def main() -> None:
     parser.add_argument("command", choices=["check", "release", "tag-check"])
     command = parser.parse_args().command
     config = read_config()
-    name, version = config["project"]["name"], config["project"]["version"]
-    tag = f"v{version}"
+    tag = f"v{config['project']['version']}"
     try:
         if command == "check":
-            check_release(tag)
+            check_release(tag, has_docs(config))
         elif command == "tag-check":
             check_tagged(tag)
         else:
-            conda = "package" in config["tool"]["pixi"]
-            release(name, version, tag, conda)
+            release(config)
     except ReleaseError as error:
         sys.exit(f"Release stopped: {error}")
 
