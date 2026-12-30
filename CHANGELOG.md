@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1
+
+* Python 3.11 and 3.12 are supported
+* PyPI also has a source archive
+
 ## 0.3.0
 
 * Temperatures are calculated with the best-estimate climate parameters of the IPCC's
