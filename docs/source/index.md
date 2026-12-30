@@ -96,4 +96,5 @@ pixi add igwp
 
 usage
 api
+changelog
 ```

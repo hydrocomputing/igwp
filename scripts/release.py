@@ -1,10 +1,15 @@
 """Check and run releases. Use it through the Pixi tasks."""
 
 import argparse
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
 import tomllib
+import zipfile
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,10 +41,35 @@ def run_task(environment: str, task: str) -> None:
 
 def git(*args: str) -> str:
     """Return the output of a Git command."""
-    result = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True)
+    result = subprocess.run(
+        ["git", *args], cwd=ROOT, capture_output=True, encoding="utf-8"
+    )
     if result.returncode:
         raise ReleaseError(result.stderr.strip())
     return result.stdout.strip()
+
+
+def git_files(*paths: str) -> list[str]:
+    """Return the names of the existing files in Git."""
+    # Without `-z`, Git quotes names with special characters.
+    names = git("ls-files", "-z", "--", *paths).split("\0")
+    for name in names:
+        path = ROOT / name
+        is_other = path.is_dir() or (path.is_symlink() and not path.exists())
+        if name.startswith("src/") and is_other:
+            raise ReleaseError(
+                f"{name} is a submodule or a link that cannot be packaged. "
+                "Replace it with files."
+            )
+    return [name for name in names if (ROOT / name).is_file()]
+
+
+def check_new_files() -> None:
+    """Refuse new files in `src`, because they would be missing in the packages."""
+    options = ["--others", "--exclude-standard", "-z"]
+    if names := git("ls-files", *options, "--", "src").strip("\0"):
+        files = names.replace("\0", "\n")
+        raise ReleaseError(f"add these files to Git or ignore them:\n{files}")
 
 
 def check_clean() -> None:
@@ -66,10 +96,23 @@ def check_tagged(tag: str) -> None:
         raise ReleaseError(f"the current commit is not {tag}. Check out the tag first.")
 
 
+def check_changelog(version: str) -> None:
+    """Refuse a changelog that does not start with the changes in this version."""
+    path = ROOT / "CHANGELOG.md"
+    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    _, *sections = re.split(r"^## +(.+?) *$", text, flags=re.MULTILINE)
+    if not sections or sections[0] != version or not sections[1].strip():
+        raise ReleaseError(
+            f"CHANGELOG.md must start with a section `## {version}` "
+            "that describes the changes"
+        )
+
+
 def check_release(tag: str, docs: bool) -> None:
     """Run all checks that must pass before a release."""
     check_clean()
     check_untagged(tag)
+    check_changelog(tag.removeprefix("v"))
     run("pixi", "lock", "--check")
     run_task("lint", "lint")
     run_task("test", "test")
@@ -77,41 +120,96 @@ def check_release(tag: str, docs: bool) -> None:
         run_task("docs", "docs-build")
 
 
-def import_code(name: str, version: str) -> str:
-    """Return code that checks the version and imports all modules of a package."""
+@contextmanager
+def source_copy() -> Iterator[Path]:
+    """Provide a copy of the files in Git.
+
+    Build tools also package ignored files, which `git status` does not show.
+    """
+    with tempfile.TemporaryDirectory() as directory:
+        source = Path(directory).resolve()
+        for name in git_files():
+            (source / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(ROOT / name, source / name)
+        yield source
+
+
+def check_wheel(wheel: Path) -> None:
+    """Refuse a wheel that does not contain exactly the files in Git."""
+    with zipfile.ZipFile(wheel) as archive:
+        names = {name for name in archive.namelist() if not name.endswith("/")}
+    found = {n for n in names if not n.split("/")[0].endswith(".dist-info")}
+    expected = {name.removeprefix("src/") for name in git_files("src")}
+    if found != expected:
+        raise ReleaseError(
+            f"{wheel.name} has additional files {sorted(found - expected)} "
+            f"and lacks {sorted(expected - found)}"
+        )
+
+
+def build() -> None:
+    """Build the source archive, and the wheel from it."""
+    check_new_files()
+    dist = ROOT / "dist"
+    with source_copy() as source:
+        run("uv", "build", "--clear", "--out-dir", str(dist), str(source))
+    for wheel in dist.glob("*.whl"):
+        check_wheel(wheel)
+
+
+def build_conda(target: str) -> None:
+    """Build the conda package and put it into a channel or a local directory."""
+    check_new_files()
+    if "://" in target:
+        options = ["--target-channel", target]
+    else:
+        options = ["--target-dir", str(ROOT / target), "--force"]
+    with source_copy() as source:
+        run("pixi", "publish", "--path", str(source), *options)
+
+
+def check_code(name: str, version: str, commands: list[str]) -> str:
+    """Return code that checks an installed package.
+
+    It checks the version, imports all modules, and runs the commands with `--help`.
+    """
     package = name.replace("-", "_")
     return f"""
-import importlib, pkgutil, {package}
+import importlib, pkgutil, shutil, subprocess, sysconfig, {package}
 assert {package}.__version__ == "{version}"
 for module in pkgutil.walk_packages({package}.__path__, "{package}."):
     if not module.name.endswith(".__main__"):
         importlib.import_module(module.name)
+for name in {commands}:
+    command = shutil.which(name, path=sysconfig.get_path("scripts"))
+    assert command, "missing command: " + name
+    subprocess.run([command, "--help"], check=True, timeout=60)
 """
 
 
-def test_wheel(name: str, version: str) -> None:
-    """Install the built wheel into a fresh environment and import it."""
+def test_wheel(name: str, version: str, code: str) -> None:
+    """Install the built wheel into a fresh environment and check it."""
     package = name.replace("-", "_")
     wheels = list((ROOT / "dist").glob(f"{package}-{version}-*.whl"))
     if len(wheels) != 1:
         raise ReleaseError(f"expected one wheel for {version}, found {len(wheels)}")
     run(
         *("uv", "run", "--isolated", "--no-project", "--python", sys.executable),
-        *("--with", str(wheels[0]), "python", "-c", import_code(name, version)),
+        *("--with", str(wheels[0]), "python", "-c", code),
     )
 
 
-def test_conda(name: str, version: str, channels: list[str | dict]) -> None:
-    """Build the conda package, install it into a fresh environment and import it."""
+def test_conda(name: str, version: str, channels: list[str | dict], code: str) -> None:
+    """Build the conda package, install it into a fresh environment and check it."""
     names = [c if isinstance(c, str) else c["channel"] for c in channels]
     with tempfile.TemporaryDirectory() as directory:
         channel = Path(directory).resolve().as_uri()
-        run("pixi", "publish", "--target-channel", channel)
+        build_conda(channel)
         options = [part for c in [channel, *names] for part in ("--channel", c)]
         run(
             *("pixi", "exec", "--force-reinstall", *options),
             *("--spec", f"{name}=={version}", "--spec", "python"),
-            *("python", "-c", import_code(name, version)),
+            *("python", "-c", code),
         )
 
 
@@ -119,10 +217,11 @@ def test_packages(config: dict) -> None:
     """Build and test the wheel and, if there is one, the conda package."""
     name, version = config["project"]["name"], config["project"]["version"]
     pixi = config["tool"]["pixi"]
-    run_task("build", "build-wheel")
-    test_wheel(name, version)
+    code = check_code(name, version, list(config["project"].get("scripts", {})))
+    build()
+    test_wheel(name, version, code)
     if "package" in pixi:
-        test_conda(name, version, pixi["workspace"]["channels"])
+        test_conda(name, version, pixi["workspace"]["channels"], code)
 
 
 def has_docs(config: dict) -> bool:
@@ -139,22 +238,39 @@ def release(config: dict) -> None:
     # Building must not have changed the source that gets tagged.
     check_clean()
     git("tag", "--annotate", tag, "--message", f"Release {version}")
-    run_task("build", "upload-pypi")
+    uploads = ["upload-pypi"]
     if "package" in config["tool"]["pixi"]:
-        run_task("build", "upload-conda")
+        uploads.append("upload-conda")
+    try:
+        for task in uploads:
+            run_task("build", task)
+    except ReleaseError as error:
+        commands = [f"pixi run {task}" for task in uploads]
+        steps = "\n    ".join([*commands, f"git push origin {tag}"])
+        raise ReleaseError(
+            f"{error}\n{tag} exists, but only locally. Do not start `release` again. "
+            f"Continue with these commands:\n    {steps}"
+        ) from error
     print(f"\nReleased {tag}. Publish the tag with: git push origin {tag}")
 
 
 def main() -> None:
     """Run the command given on the command line."""
     parser = argparse.ArgumentParser(description=__doc__)
-    commands = ["check", "package-test", "release", "tag-check"]
-    parser.add_argument("command", choices=commands)
-    command = parser.parse_args().command
+    commands = parser.add_subparsers(dest="command", required=True)
+    for name in ["build", "check", "package-test", "release", "tag-check"]:
+        commands.add_parser(name)
+    commands.add_parser("build-conda").add_argument("target")
+    arguments = parser.parse_args()
+    command = arguments.command
     config = read_config()
     tag = f"v{config['project']['version']}"
     try:
-        if command == "check":
+        if command == "build":
+            build()
+        elif command == "build-conda":
+            build_conda(arguments.target)
+        elif command == "check":
             check_release(tag, has_docs(config))
         elif command == "package-test":
             test_packages(config)

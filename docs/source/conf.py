@@ -28,6 +28,8 @@ html_css_files = ["notebooks.css"]
 
 nb_execution_mode = "auto"
 nb_execution_raise_on_error = True
+# On a new machine, Matplotlib first searches for fonts, which can take a while.
+nb_execution_timeout = 300
 # Also render formulas in HTML output, such as column names of pandas tables
 myst_mathjax_classes = "tex2jax_process|mathjax_process|math|output_area|text_html"
 mathjax4_config = {"tex": {"inlineMath": [["$", "$"], ["\\(", "\\)"]]}}

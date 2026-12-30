@@ -32,7 +32,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        environment: [test, test-py313, test-py315]
+        environment: [test, test-py311, test-py315]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -42,6 +42,17 @@ jobs:
         with:
           environments: ${{ matrix.environment }}
       - run: pixi run --locked -e ${{ matrix.environment }} test
+
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: prefix-dev/setup-pixi@v0.11.4
+        with:
+          environments: docs
+      - run: pixi run --locked -e docs docs-build
 
   package:
     strategy:
@@ -55,6 +66,5 @@ jobs:
           persist-credentials: false
       - uses: prefix-dev/setup-pixi@v0.11.4
         with:
-          environments: build docs
+          environments: build
       - run: pixi run --locked -e build package-test
-      - run: pixi run --locked -e docs docs-build
