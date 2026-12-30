@@ -107,6 +107,7 @@ description = "Edit the notebooks of the documentation"
 
 # Build and release
 [tool.pixi.feature.build.dependencies]
+gh = ">=2.108,<3"
 uv = ">=0.14.0,<0.15"
 
 [tool.pixi.feature.build.tasks.build-dist]
@@ -141,6 +142,11 @@ depends-on = ["tag-check", "build-dist"]
 [tool.pixi.feature.build.tasks.upload-conda]
 cmd = "python scripts/release.py build-conda https://anaconda.org/hydrocomputing"
 description = "Upload the tagged version to the conda channel"
+depends-on = ["tag-check"]
+
+[tool.pixi.feature.build.tasks.github-release]
+cmd = "python scripts/release.py github-release"
+description = "Publish the release on GitHub with the notes from CHANGELOG.md"
 depends-on = ["tag-check"]
 
 [tool.pixi.environments]

@@ -16,6 +16,7 @@ to activate the pre-commit hook.
 | `pixi run package-test` | Build, install and check the packages |
 | `pixi run release-check` | Check that a release may start |
 | `pixi run release` | Check, build, tag and upload a release |
+| `pixi run github-release` | Publish the release on GitHub |
 
 GitHub Actions runs the tests for every pull request and every push to `main`, on
 Python 3.11, 3.14, and 3.15. Linux and Windows belong to the workflow `CI`. macOS has
@@ -35,9 +36,12 @@ Release from an up-to-date `main` without uncommitted or untracked files:
 3. Run `pixi run release`. It repeats the checks, builds and tests the packages, creates
    the tag, and uploads.
 4. Push the commit and the tag.
+5. Run `pixi run github-release`. It publishes the release on GitHub with the changes from
+   `CHANGELOG.md`. You can edit the text there afterwards.
 
 `uv` needs a token for PyPI in the environment variable `UV_PUBLISH_TOKEN`. Pixi
-needs a login for the conda channel, see `pixi auth login --help`.
+needs a login for the conda channel, see `pixi auth login --help`. Log in
+to GitHub once with `pixi run -e build gh auth login`.
 
 The packages contain only files that are in Git. A new file in `src` that is neither in
 Git nor ignored stops the build.

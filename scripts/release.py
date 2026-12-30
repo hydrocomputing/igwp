@@ -14,6 +14,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
+# Blank line, list item, heading, quote, or table row in Markdown
+NEW_BLOCK = re.compile(r"\s*($|[-*+]\s|\d+[.)]\s|#+\s|[>|]|-{3,}|={3,})")
+
 
 class ReleaseError(Exception):
     """A release must not start or continue."""
@@ -39,14 +42,17 @@ def run_task(environment: str, task: str) -> None:
     run("pixi", "run", "--environment", environment, task)
 
 
-def git(*args: str) -> str:
-    """Return the output of a Git command."""
-    result = subprocess.run(
-        ["git", *args], cwd=ROOT, capture_output=True, encoding="utf-8"
-    )
+def output(*args: str) -> str:
+    """Return the output of a command and stop the release if it fails."""
+    result = subprocess.run(args, cwd=ROOT, capture_output=True, encoding="utf-8")
     if result.returncode:
         raise ReleaseError(result.stderr.strip())
     return result.stdout.strip()
+
+
+def git(*args: str) -> str:
+    """Return the output of a Git command."""
+    return output("git", *args)
 
 
 def git_files(*paths: str) -> list[str]:
@@ -96,16 +102,47 @@ def check_tagged(tag: str) -> None:
         raise ReleaseError(f"the current commit is not {tag}. Check out the tag first.")
 
 
-def check_changelog(version: str) -> None:
-    """Refuse a changelog that does not start with the changes in this version."""
+def changelog_sections() -> list[tuple[str, str]]:
+    """Return the versions in the changelog with their changes."""
     path = ROOT / "CHANGELOG.md"
     text = path.read_text(encoding="utf-8") if path.is_file() else ""
-    _, *sections = re.split(r"^## +(.+?) *$", text, flags=re.MULTILINE)
-    if not sections or sections[0] != version or not sections[1].strip():
+    _, *parts = re.split(r"^## +(.+?) *$", text, flags=re.MULTILINE)
+    changes = [part.strip() for part in parts[1::2]]
+    return list(zip(parts[::2], changes, strict=True))
+
+
+def check_changelog(version: str) -> None:
+    """Refuse a changelog that does not start with the changes in this version."""
+    sections = changelog_sections()
+    if not sections or sections[0][0] != version or not sections[0][1]:
         raise ReleaseError(
             f"CHANGELOG.md must start with a section `## {version}` "
             "that describes the changes"
         )
+
+
+def join_lines(text: str) -> str:
+    """Join the wrapped lines of a Markdown text, except in code blocks."""
+    lines = []
+    is_code = can_continue = False
+    for line in text.splitlines():
+        is_fence = line.lstrip().startswith(("```", "~~~"))
+        if can_continue and not is_fence and not NEW_BLOCK.match(line):
+            lines[-1] += f" {line.strip()}"
+            continue
+        lines.append(line)
+        is_code ^= is_fence
+        is_heading = line.startswith("#")
+        can_continue = bool(line.strip()) and not (is_code or is_fence or is_heading)
+    return "\n".join(lines)
+
+
+def release_notes(version: str) -> str:
+    """Return the changes in this version for GitHub, which shows each line break."""
+    changes = dict(changelog_sections()).get(version)
+    if not changes:
+        raise ReleaseError(f"CHANGELOG.md has no changes for version {version}")
+    return join_lines(changes)
 
 
 def check_release(tag: str, docs: bool) -> None:
@@ -229,6 +266,32 @@ def has_docs(config: dict) -> bool:
     return "docs" in config["tool"]["pixi"]["environments"]
 
 
+def github_repository() -> str:
+    """Return owner and name of the GitHub repository that is the remote `origin`."""
+    # The URL can contain a token, so never show it.
+    url = git("remote", "get-url", "origin")
+    pattern = r"github\.com[:/](?:\d+/)?([^/]+/[^/]+?)(?:\.git)?/?"
+    if not (match := re.search(f"{pattern}$", url)):
+        raise ReleaseError("the Git remote `origin` is not a repository on GitHub")
+    return match[1]
+
+
+def github_release(config: dict) -> None:
+    """Publish the release on GitHub, unless it already is there."""
+    name, version = config["project"]["name"], config["project"]["version"]
+    tag = f"v{version}"
+    options = ["--repo", github_repository()]
+    listing = ["--limit", "1000", "--json", "tagName", "--jq", ".[].tagName"]
+    if tag in output("gh", "release", "list", *options, *listing).splitlines():
+        print(f"{tag} is already on GitHub.")
+        return
+    # Without `--verify-tag`, `gh` creates a missing tag.
+    options += ["--verify-tag", "--title", f"{name} {version}"]
+    if re.search(r"(a|b|rc|dev)\d", version):
+        options.append("--prerelease")
+    run("gh", "release", "create", tag, *options, "--notes", release_notes(version))
+
+
 def release(config: dict) -> None:
     """Check, build, test, tag and upload a release."""
     version = config["project"]["version"]
@@ -241,24 +304,25 @@ def release(config: dict) -> None:
     uploads = ["upload-pypi"]
     if "package" in config["tool"]["pixi"]:
         uploads.append("upload-conda")
+    last_steps = f"git push origin {tag}\n    pixi run github-release"
     try:
         for task in uploads:
             run_task("build", task)
     except ReleaseError as error:
-        commands = [f"pixi run {task}" for task in uploads]
-        steps = "\n    ".join([*commands, f"git push origin {tag}"])
+        commands = "\n    ".join(f"pixi run {task}" for task in uploads)
         raise ReleaseError(
             f"{error}\n{tag} exists, but only locally. Do not start `release` again. "
-            f"Continue with these commands:\n    {steps}"
+            f"Continue with these commands:\n    {commands}\n    {last_steps}"
         ) from error
-    print(f"\nReleased {tag}. Publish the tag with: git push origin {tag}")
+    print(f"\nReleased {tag}. Continue with these commands:\n    {last_steps}")
 
 
 def main() -> None:
     """Run the command given on the command line."""
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ["build", "check", "package-test", "release", "tag-check"]:
+    names = ["build", "check", "github-release", "package-test", "release", "tag-check"]
+    for name in names:
         commands.add_parser(name)
     commands.add_parser("build-conda").add_argument("target")
     arguments = parser.parse_args()
@@ -272,6 +336,8 @@ def main() -> None:
             build_conda(arguments.target)
         elif command == "check":
             check_release(tag, has_docs(config))
+        elif command == "github-release":
+            github_release(config)
         elif command == "package-test":
             test_packages(config)
         elif command == "tag-check":
