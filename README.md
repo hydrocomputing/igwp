@@ -95,33 +95,4 @@ under the [Apache License 2.0](src/igwp/data/LICENSE-fair.txt), see the
 
 ## Development
 
-This project uses [Pixi](https://pixi.sh). Run `pixi run setup` once per clone
-to activate the pre-commit hook.
-
-| Task | Purpose |
-| --- | --- |
-| `pixi run test` | Run the tests with branch coverage |
-| `pixi run lint` | Check code and formatting |
-| `pixi run format` | Fix and format the code |
-| `pixi run pylint` | Occasional checks that Ruff lacks |
-| `pixi run docs-build` | Build the documentation |
-| `pixi run lab` | Edit the notebooks of the documentation |
-| `pixi run package-test` | Build, install and import the packages |
-| `pixi run release-check` | Check that a release may start |
-| `pixi run release` | Check, build, tag and upload a release |
-
-GitHub Actions runs the tests for every pull request and every push to `main`, on
-all supported Python versions. Linux and Windows belong to the workflow `CI`. macOS
-has its own workflow, because GitHub does not always have a machine for it. Locally,
-`pixi run -e test-py315 test` runs the tests on Python 3.15.
-
-## Releasing
-
-1. Change the version in `pyproject.toml` and commit.
-2. Run `pixi run release`.
-3. Push the commit and the tag.
-
-If an upload fails, repeat it with `pixi run upload-pypi` or
-`pixi run upload-conda`.
-If the fix changes the source, yank the version and release the next one. Never
-move a tag.
+See `CONTRIBUTING.md` in the repository.
